@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070B12">
+<meta name="description" content="Frota — rode vários agentes de código em paralelo, cada um na sua branch, com logs ao vivo, diff e merge.">
+<title>Frota · Agentes em paralelo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070B12'/%3E%3Ccircle cx='20' cy='32' r='7' fill='%2322D3EE'/%3E%3Ccircle cx='44' cy='32' r='7' fill='%23A78BFA'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="brand-nome">Frota</span>
+    <span class="brand-tag">agentes em paralelo</span>
+  </div>
+  <div class="topbar-stats" id="topStats" aria-live="polite"></div>
+</header>
+
+<main class="wrap" id="conteudo">
+  <section class="hero">
+    <p class="eyebrow">Uma frota, zero conflito</p>
+    <h1>Vários agentes trabalhando <span>ao mesmo tempo</span>, cada um na sua branch.</h1>
+    <p class="hero-desc">Lance tarefas para a frota: cada agente recebe uma cópia isolada do projeto, trabalha sem pisar no trabalho dos outros e entrega diff para revisão e merge.</p>
+  </section>
+
+  <section class="nova" aria-labelledby="novaTitulo">
+    <h2 id="novaTitulo">Nova missão</h2>
+    <form id="formNova">
+      <div class="campo">
+        <label for="titulo">Título curto</label>
+        <input id="titulo" type="text" required maxlength="120" placeholder="Ex.: Corrigir cálculo de média">
+      </div>
+      <div class="campo campo--grow">
+        <label for="prompt">Pedido para o agente</label>
+        <input id="prompt" type="text" required maxlength="4000" placeholder="Descreva o que o agente deve fazer">
+      </div>
+      <div class="campo">
+        <label for="agente">Agente</label>
+        <select id="agente">
+          <option value="simulado">Simulado (demo)</option>
+          <option value="opencode">OpenCode</option>
+          <option value="claude">Claude Code</option>
+          <option value="codex">Codex</option>
+        </select>
+      </div>
+      <div class="campo campo--grow" id="campoRepo" hidden>
+        <label for="repoPath">Caminho do repositório git (no servidor)</label>
+        <input id="repoPath" type="text" placeholder="C:\caminho\do\seu-projeto">
+      </div>
+      <button class="btn btn-primary" type="submit">Lançar na frota</button>
+    </form>
+    <p class="ajuda">No modo simulado a Frota cria um projeto de exemplo e o agente faz alterações reais nele, com commit e diff de verdade. Para agentes reais, rode localmente com <code>FROTA_ALLOW_REAL_AGENTS=1</code>.</p>
+  </section>
+
+  <section class="board" aria-label="Quadro da frota">
+    <div class="col" data-status="na fila">
+      <h3>Na fila <span class="count" data-count></span></h3>
+      <div class="col-list" data-list></div>
+    </div>
+    <div class="col" data-status="executando">
+      <h3>Executando <span class="count" data-count></span></h3>
+      <div class="col-list" data-list></div>
+    </div>
+    <div class="col" data-status="concluida">
+      <h3>Concluídas <span class="count" data-count></span></h3>
+      <div class="col-list" data-list></div>
+    </div>
+    <div class="col" data-status="outras">
+      <h3>Outras <span class="count" data-count></span></h3>
+      <div class="col-list" data-list></div>
+    </div>
+  </section>
+
+  <p class="vazio" id="vazio" hidden>Nenhuma missão ainda. Lance a primeira no formulário acima e veja a frota trabalhar.</p>
+</main>
+
+<footer class="site-footer">
+  <span>Frota · open source · rode agentes em paralelo sem conflito de branch</span>
+  <a href="/api/docs">Documentação da API</a>
+</footer>
+
+<div class="overlay" id="overlay" hidden></div>
+<aside class="drawer" id="drawer" aria-label="Detalhe da tarefa" hidden>
+  <div class="drawer-head">
+    <div>
+      <h2 id="drawerTitulo"></h2>
+      <p id="drawerMeta"></p>
+    </div>
+    <button class="btn btn-ghost" id="fecharDrawer" type="button" aria-label="Fechar">Fechar</button>
+  </div>
+  <div class="abas" role="tablist">
+    <button class="aba" data-aba="logs" role="tab" aria-selected="true" type="button">Logs</button>
+    <button class="aba" data-aba="diff" role="tab" aria-selected="false" type="button">Diff</button>
+  </div>
+  <pre class="terminal" id="drawerConteudo"></pre>
+</aside>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>
