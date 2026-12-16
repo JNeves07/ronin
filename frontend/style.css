@@ -1,4 +1,4 @@
-/* Frota — painel da frota de agentes (grafite, ciano e violeta) */
+/* Swarmurai — painel do Swarmurai (grafite, ciano e violeta) */
 :root{
   --bg:#070B12; --bg-2:#0A111C; --surface:#0D1622; --surface-2:#111E2E;
   --line:rgba(148,180,200,.16); --line-strong:rgba(148,180,200,.34);
@@ -33,6 +33,7 @@ input,select{font:inherit}
   animation:dm-slide 7s linear infinite;pointer-events:none}
 @keyframes dm-slide{to{background-position:-200% 0}}
 .brand{display:flex;align-items:center;gap:12px}
+.brand-pixel{height:44px;width:44px;object-fit:contain;image-rendering:pixelated;flex:none}
 .brand-mark{display:flex;gap:5px;align-items:center}
 .brand-mark i{width:11px;height:11px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px rgba(34,211,238,.8)}
 .brand-mark i:nth-child(2){background:var(--violet);box-shadow:0 0 14px rgba(167,139,250,.8);transform:translateY(-3px)}

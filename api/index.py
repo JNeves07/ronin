@@ -1,4 +1,4 @@
-"""Entrypoint serverless da Vercel para a Frota."""
+"""Entrypoint serverless da Vercel para o Swarmurai."""
 from __future__ import annotations
 
 import sys

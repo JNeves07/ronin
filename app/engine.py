@@ -1,4 +1,4 @@
-"""Motor da Frota: tarefas, workspaces isolados e execução de agentes.
+"""Motor da Swarmurai: tarefas, workspaces isolados e execução de agentes.
 
 Cada tarefa roda isolada: no modo real o agente trabalha numa git worktree;
 no modo simulado (demo), numa cópia local de um projeto-semente, com snapshot
@@ -28,11 +28,11 @@ STATUS = {"na fila", "executando", "concluida", "falhou", "cancelada", "mergeada
 
 _ARQUIVOS_SEED = {
     "app.py": (
-        '"""Aplicação de demonstração da Frota."""\n\n\n'
+        '"""Aplicação de demonstração da Swarmurai."""\n\n\n'
         "def total(itens):\n    return sum(itens)\n\n\n"
         "def saudacao(nome):\n    return f'Olá, {nome}!'\n"
     ),
-    "README.md": "# App de demonstração\n\nProjeto-semente criado pela Frota para o modo simulado.\n",
+    "README.md": "# App de demonstração\n\nProjeto-semente criado pela Swarmurai para o modo simulado.\n",
 }
 
 
@@ -92,11 +92,11 @@ class Task:
         return d
 
 
-class Frota:
+class Swarmurai:
     """Coleção de tarefas em memória com execução em threads."""
 
     def __init__(self, workdir: str | None = None) -> None:
-        self.base = Path(workdir or os.getenv("FROTA_WORKDIR") or Path(tempfile.gettempdir()) / "frota-work")
+        self.base = Path(workdir or os.getenv("SWARMURAI_WORKDIR") or Path(tempfile.gettempdir()) / "swarmurai-work")
         self.base.mkdir(parents=True, exist_ok=True)
         self.tasks: dict[str, Task] = {}
         self.lock = threading.Lock()
@@ -160,7 +160,7 @@ class Frota:
                 shutil.rmtree(caminho)
         _copiar(seed, destino)
         _copiar(destino, snapshot)
-        tarefa.branch = f"frota/{tarefa.id}"
+        tarefa.branch = f"swarmurai/{tarefa.id}"
         tarefa.workspace = str(destino)
         tarefa.snapshot = str(snapshot)
         return destino
@@ -212,12 +212,12 @@ class Frota:
                 '"""Testes gerados pelo agente simulado."""\n'
                 "from app import total, saudacao\n\n\n"
                 "def test_total():\n    assert total([1, 2, 3]) == 6\n\n\n"
-                "def test_saudacao():\n    assert saudacao('Frota').startswith('Olá')\n",
+                "def test_saudacao():\n    assert saudacao('Swarmurai').startswith('Olá')\n",
                 encoding="utf-8",
             )
         elif "bug" in prompt or "corre" in prompt or "fix" in prompt:
             (ws / "app.py").write_text(
-                '"""Aplicação de demonstração da Frota."""\n\n\n'
+                '"""Aplicação de demonstração da Swarmurai."""\n\n\n'
                 "def total(itens):\n    return sum(itens)\n\n\n"
                 "def saudacao(nome):\n    return f'Olá, {nome}!'\n\n\n"
                 "def media(itens):\n    valores = list(itens)\n    return sum(valores) / len(valores) if valores else 0.0\n",
@@ -238,7 +238,7 @@ class Frota:
             repo = Path(tarefa.repo_path)
             if not repo.is_dir() or _git(repo, "rev-parse", "--git-dir").returncode != 0:
                 raise RuntimeError("repo_path precisa ser um repositório git existente no servidor.")
-            tarefa.branch = f"frota/{tarefa.id}"
+            tarefa.branch = f"swarmurai/{tarefa.id}"
             wt = self.base / f"wt-{tarefa.id}"
             r = _git(repo, "worktree", "add", "-b", tarefa.branch, str(wt), "HEAD")
             if r.returncode != 0:
@@ -322,4 +322,4 @@ def agentes_disponiveis() -> dict[str, bool]:
 
 
 def modo_demo() -> bool:
-    return os.getenv("FROTA_DEMO", "").strip().lower() in {"1", "true", "yes"} or bool(os.getenv("VERCEL"))
+    return os.getenv("SWARMURAI_DEMO", "").strip().lower() in {"1", "true", "yes"} or bool(os.getenv("VERCEL"))

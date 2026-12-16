@@ -1,4 +1,4 @@
-"""Frota — painel para rodar agentes de código em paralelo, sem conflito."""
+"""Swarmurai — painel para rodar agentes de código em paralelo, sem conflito."""
 from __future__ import annotations
 
 import logging
@@ -13,14 +13,14 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.engine import AGENTES_PERMITIDOS, Frota, agentes_disponiveis, modo_demo
+from app.engine import AGENTES_PERMITIDOS, Swarmurai, agentes_disponiveis, modo_demo
 
 VERSAO = "0.1.0"
 RAIZ = Path(__file__).resolve().parents[1]
 FRONTEND = Path(os.getenv("FRONTEND_DIR", str(RAIZ / "frontend")))
 
 log = logging.getLogger(__name__)
-frota = Frota()
+swarmurai = Swarmurai()
 
 
 class TarefaIn(BaseModel):
@@ -36,7 +36,7 @@ def _erro(status_code: int, detalhe) -> JSONResponse:
 
 def criar_app() -> FastAPI:
     aplicacao = FastAPI(
-        title="Frota",
+        title="Swarmurai",
         description="Rode vários agentes de código ao mesmo tempo, cada um em sua branch/worktree, com logs, diff e merge.",
         version=VERSAO,
         docs_url="/api/docs",
@@ -73,7 +73,7 @@ def criar_app() -> FastAPI:
 
     @aplicacao.get("/api/status")
     def status():
-        tarefas = frota.listar()
+        tarefas = swarmurai.listar()
         contagem: dict[str, int] = {}
         for t in tarefas:
             contagem[t.status] = contagem.get(t.status, 0) + 1
@@ -86,7 +86,7 @@ def criar_app() -> FastAPI:
 
     @aplicacao.get("/api/tasks")
     def listar_tarefas():
-        return [t.resumo() for t in frota.listar()]
+        return [t.resumo() for t in swarmurai.listar()]
 
     @aplicacao.post("/api/tasks", status_code=201)
     def criar_tarefa(body: TarefaIn):
@@ -95,58 +95,58 @@ def criar_app() -> FastAPI:
         if body.agente != "simulado":
             if modo_demo():
                 raise HTTPException(400, "A demo online roda só o agente simulado. Rode localmente para agentes reais.")
-            if not os.getenv("FROTA_ALLOW_REAL_AGENTS"):
-                raise HTTPException(400, "Agentes reais desativados. Defina FROTA_ALLOW_REAL_AGENTS=1 no servidor local.")
+            if not os.getenv("SWARMURAI_ALLOW_REAL_AGENTS"):
+                raise HTTPException(400, "Agentes reais desativados. Defina SWARMURAI_ALLOW_REAL_AGENTS=1 no servidor local.")
             if not body.repo_path.strip():
                 raise HTTPException(400, "Informe repo_path (repositório git local) para agente real.")
-        tarefa = frota.criar(body.titulo, body.prompt, body.agente, body.repo_path)
+        tarefa = swarmurai.criar(body.titulo, body.prompt, body.agente, body.repo_path)
         return tarefa.resumo()
 
     @aplicacao.get("/api/tasks/{task_id}")
     def detalhe_tarefa(task_id: str):
         try:
-            return frota.obter(task_id).detalhe()
+            return swarmurai.obter(task_id).detalhe()
         except KeyError:
             raise HTTPException(404, "Tarefa não encontrada.") from None
 
     @aplicacao.post("/api/tasks/{task_id}/run")
     def executar_tarefa(task_id: str):
         try:
-            tarefa = frota.obter(task_id)
+            tarefa = swarmurai.obter(task_id)
         except KeyError:
             raise HTTPException(404, "Tarefa não encontrada.") from None
         if tarefa.status == "executando":
             raise HTTPException(409, "Tarefa já está executando.")
         if tarefa.status in {"concluida", "mergeada"}:
             raise HTTPException(409, "Tarefa já concluída.")
-        frota.executar(tarefa)
+        swarmurai.executar(tarefa)
         return tarefa.resumo()
 
     @aplicacao.post("/api/tasks/{task_id}/cancel")
     def cancelar_tarefa(task_id: str):
         try:
-            tarefa = frota.obter(task_id)
+            tarefa = swarmurai.obter(task_id)
         except KeyError:
             raise HTTPException(404, "Tarefa não encontrada.") from None
-        frota.cancelar(tarefa)
+        swarmurai.cancelar(tarefa)
         return tarefa.resumo()
 
     @aplicacao.get("/api/tasks/{task_id}/diff")
     def diff_tarefa(task_id: str):
         try:
-            tarefa = frota.obter(task_id)
+            tarefa = swarmurai.obter(task_id)
         except KeyError:
             raise HTTPException(404, "Tarefa não encontrada.") from None
-        return {"diff": frota.diff(tarefa)}
+        return {"diff": swarmurai.diff(tarefa)}
 
     @aplicacao.post("/api/tasks/{task_id}/merge")
     def merge_tarefa(task_id: str):
         try:
-            tarefa = frota.obter(task_id)
+            tarefa = swarmurai.obter(task_id)
         except KeyError:
             raise HTTPException(404, "Tarefa não encontrada.") from None
         try:
-            mensagem = frota.merge(tarefa)
+            mensagem = swarmurai.merge(tarefa)
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
         except RuntimeError as exc:

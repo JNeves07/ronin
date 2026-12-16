@@ -1,4 +1,4 @@
-"""Testes da API da Frota (modo simulado, offline e determinístico)."""
+"""Testes da API da Swarmurai (modo simulado, offline e determinístico)."""
 import os
 import time
 
@@ -8,10 +8,10 @@ from fastapi.testclient import TestClient
 
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
-    workdir = tmp_path_factory.mktemp("frota-work")
-    os.environ["FROTA_WORKDIR"] = str(workdir)
+    workdir = tmp_path_factory.mktemp("swarmurai-work")
+    os.environ["SWARMURAI_WORKDIR"] = str(workdir)
     os.environ.pop("VERCEL", None)
-    os.environ["FROTA_DEMO"] = "1"
+    os.environ["SWARMURAI_DEMO"] = "1"
 
     import importlib
 
@@ -19,7 +19,7 @@ def client(tmp_path_factory):
 
     importlib.reload(engine)
     importlib.reload(main)
-    main.frota = engine.Frota(workdir=str(workdir))
+    main.swarmurai = engine.Swarmurai(workdir=str(workdir))
     with TestClient(main.app) as c:
         yield c
 
