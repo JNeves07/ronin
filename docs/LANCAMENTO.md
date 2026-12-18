@@ -63,7 +63,7 @@ The demo above runs a simulated agent end to end (edit, diff, merge) right in yo
 Happy to answer anything: architecture, worktree strategy, or what is coming next (SSE streaming and a desktop app are on the roadmap).
 ```
 
-Ordem da galeria: 1) mascote pixel do ronin (`docs/swarmurai-pixel.png`), 2) GIF da demo, 3) print do board do Swarmurai, 4) print do diff.
+Ordem da galeria: 1) logo pixel do ronin (`docs/logo.png`), 2) GIF da demo, 3) print do board do Swarmurai, 4) print do diff.
 
 ## X (Twitter), thread curta
 
