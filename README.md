@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/logo.png" width="170" alt="Swarmurai, logo pixel do ronin com chifres dourados e olho ciano" />
+<img src="docs/logo-ronin.svg" width="230" alt="Swarmurai, logo do ronin de chapéu de palha com katana e lua dourada" />
 
 # Swarmurai
 
