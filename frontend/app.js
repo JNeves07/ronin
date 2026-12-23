@@ -14,6 +14,8 @@ const ROTULO_STATUS = {
 
 let drawerTaskId = null;
 let drawerAba = "logs";
+let fonteEventos = null;
+let linhasDrawer = [];
 
 function esc(texto) {
   return String(texto ?? "").replace(/[&<>"']/g, (c) => ({
@@ -120,7 +122,8 @@ async function atualizarDrawer() {
       const d = await api(`/api/tasks/${drawerTaskId}`);
       $("#drawerTitulo").textContent = d.titulo;
       $("#drawerMeta").textContent = `${d.agente} · ${ROTULO_STATUS[d.status] || d.status} · ${d.etapa}`;
-      $("#drawerConteudo").textContent = (d.logs || []).join("\n") || "Sem logs ainda.";
+      linhasDrawer = d.logs || [];
+      $("#drawerConteudo").textContent = linhasDrawer.join("\n") || "Sem logs ainda.";
     } else {
       const d = await api(`/api/tasks/${drawerTaskId}/diff`);
       $("#drawerConteudo").textContent = d.diff || "Nenhuma alteração registrada ainda.";
@@ -130,17 +133,54 @@ async function atualizarDrawer() {
   }
 }
 
+function conectarStream(id) {
+  if (fonteEventos) {
+    fonteEventos.close();
+    fonteEventos = null;
+  }
+  if (drawerAba !== "logs" || !("EventSource" in window)) return;
+  try {
+    fonteEventos = new EventSource(`/api/tasks/${id}/stream`);
+    fonteEventos.onmessage = (evento) => {
+      if (evento.data) {
+        linhasDrawer.push(evento.data);
+        const caixa = $("#drawerConteudo");
+        caixa.textContent = linhasDrawer.join("\n");
+        caixa.scrollTop = caixa.scrollHeight;
+      }
+    };
+    fonteEventos.onerror = () => {
+      if (fonteEventos) {
+        fonteEventos.close();
+        fonteEventos = null;
+      }
+    };
+  } catch {
+    fonteEventos = null;
+  }
+}
+
 function abrirDrawer(id, aba = "logs") {
   drawerTaskId = id;
   drawerAba = aba;
+  linhasDrawer = [];
+  if (fonteEventos) {
+    fonteEventos.close();
+    fonteEventos = null;
+  }
   $$(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === aba)));
   $("#drawer").hidden = false;
   $("#overlay").hidden = false;
   atualizarDrawer();
+  conectarStream(id);
 }
 
 function fecharDrawer() {
   drawerTaskId = null;
+  if (fonteEventos) {
+    fonteEventos.close();
+    fonteEventos = null;
+  }
   $("#drawer").hidden = true;
   $("#overlay").hidden = true;
 }
@@ -203,7 +243,12 @@ $$(".aba").forEach((botao) => {
   botao.addEventListener("click", () => {
     drawerAba = botao.dataset.aba;
     $$(".aba").forEach((b) => b.setAttribute("aria-selected", String(b === botao)));
+    if (fonteEventos) {
+      fonteEventos.close();
+      fonteEventos = null;
+    }
     atualizarDrawer();
+    if (drawerTaskId) conectarStream(drawerTaskId);
   });
 });
 

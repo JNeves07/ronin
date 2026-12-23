@@ -10,6 +10,6 @@
     { "src": "/(.*)", "dest": "frontend/index.html" }
   ],
   "env": {
-    "SWARMURAI_DEMO": "1"
+    "RONIN_DEMO": "1"
   }
 }

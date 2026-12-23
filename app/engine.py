@@ -1,4 +1,4 @@
-"""Motor da Swarmurai: tarefas, workspaces isolados e execução de agentes.
+"""Motor do Ronin: tarefas, workspaces isolados e execução de agentes.
 
 Cada tarefa roda isolada: no modo real o agente trabalha numa git worktree;
 no modo simulado (demo), numa cópia local de um projeto-semente, com snapshot
@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import difflib
 import os
+import queue
 import re
 import shutil
 import subprocess
@@ -28,11 +29,11 @@ STATUS = {"na fila", "executando", "concluida", "falhou", "cancelada", "mergeada
 
 _ARQUIVOS_SEED = {
     "app.py": (
-        '"""Aplicação de demonstração da Swarmurai."""\n\n\n'
+        '"""Aplicação de demonstração do Ronin."""\n\n\n'
         "def total(itens):\n    return sum(itens)\n\n\n"
         "def saudacao(nome):\n    return f'Olá, {nome}!'\n"
     ),
-    "README.md": "# App de demonstração\n\nProjeto-semente criado pela Swarmurai para o modo simulado.\n",
+    "README.md": "# App de demonstração\n\nProjeto-semente criado pela Ronin para o modo simulado.\n",
 }
 
 
@@ -74,9 +75,18 @@ class Task:
     snapshot: str = ""
     criado_em: float = field(default_factory=time.time)
     _proc: object = field(default=None, repr=False, compare=False)
+    _trava: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
+    _ouvintes: list = field(default_factory=list, repr=False, compare=False)
+    _total_logs: int = field(default=0, repr=False, compare=False)
+    _sujo: bool = field(default=True, repr=False, compare=False)
 
     def registrar(self, texto: str) -> None:
-        self.logs.append(_log(texto))
+        with self._trava:
+            self.logs.append(_log(texto))
+            self._total_logs += 1
+            self._sujo = True
+            for fila in list(self._ouvintes):
+                fila.put_nowait(self.logs[-1])
 
     def resumo(self) -> dict:
         return {
@@ -92,15 +102,70 @@ class Task:
         return d
 
 
-class Swarmurai:
-    """Coleção de tarefas em memória com execução em threads."""
+class Ronin:
+    """Coleção de tarefas persistida em disco, com execução em threads."""
 
     def __init__(self, workdir: str | None = None) -> None:
-        self.base = Path(workdir or os.getenv("SWARMURAI_WORKDIR") or Path(tempfile.gettempdir()) / "swarmurai-work")
+        self.base = Path(workdir or os.getenv("RONIN_WORKDIR") or Path(tempfile.gettempdir()) / "ronin-work")
         self.base.mkdir(parents=True, exist_ok=True)
         self.tasks: dict[str, Task] = {}
         self.lock = threading.Lock()
         self._seed: Path | None = None
+        from app.store import LojaTarefas
+
+        self.loja = LojaTarefas(self.base / "tasks")
+        self._carregar_do_disco()
+
+    def _carregar_do_disco(self) -> None:
+        for dados in self.loja.carregar_todas():
+            try:
+                tarefa = Task(
+                    titulo=str(dados.get("titulo", "")),
+                    prompt=str(dados.get("prompt", "")),
+                    agente=str(dados.get("agente", "simulado")),
+                    repo_path=str(dados.get("repo_path", "")),
+                    id=str(dados["id"]),
+                    status=str(dados.get("status", "na fila")),
+                    progresso=int(dados.get("progresso", 0) or 0),
+                    etapa=str(dados.get("etapa", "")),
+                    logs=[str(x) for x in dados.get("logs", [])],
+                    branch=str(dados.get("branch", "")),
+                    workspace=str(dados.get("workspace", "")),
+                    snapshot=str(dados.get("snapshot", "")),
+                    criado_em=float(dados.get("criado_em", time.time()) or time.time()),
+                )
+            except (KeyError, TypeError, ValueError):
+                continue
+            tarefa._total_logs = len(tarefa.logs)
+            tarefa._sujo = False
+            if tarefa.status == "executando":
+                tarefa.status = "na fila"
+                tarefa.etapa = "Aguardando"
+            self.tasks[tarefa.id] = tarefa
+
+    def _publicar(self, tarefa: Task) -> None:
+        """Persiste o snapshot se a tarefa mudou desde a última gravação."""
+        if getattr(tarefa, "_sujo", True):
+            self.loja.salvar(self._snapshot(tarefa))
+            tarefa._sujo = False
+
+    def _snapshot(self, tarefa: Task) -> dict:
+        dados = tarefa.detalhe()
+        dados["repo_path"] = tarefa.repo_path
+        dados["workspace"] = tarefa.workspace
+        dados["snapshot"] = tarefa.snapshot
+        return dados
+
+    def _canal(self, tarefa: Task) -> queue.Queue:
+        fila: queue.Queue = queue.Queue(maxsize=400)
+        with tarefa._trava:
+            tarefa._ouvintes.append(fila)
+        return fila
+
+    def _fechar_canal(self, tarefa: Task, fila: queue.Queue) -> None:
+        with tarefa._trava:
+            if fila in tarefa._ouvintes:
+                tarefa._ouvintes.remove(fila)
 
     # -- projeto-semente do modo simulado ----------------------------------
     def _repositorio_semente(self) -> Path:
@@ -123,6 +188,7 @@ class Swarmurai:
         tarefa.registrar(f"Tarefa criada para o agente {agente}.")
         with self.lock:
             self.tasks[tarefa.id] = tarefa
+        self._publicar(tarefa)
         return tarefa
 
     def listar(self) -> list[Task]:
@@ -134,6 +200,29 @@ class Swarmurai:
         if tarefa is None:
             raise KeyError(task_id)
         return tarefa
+
+    def eventos(self, tarefa: Task):
+        """Gera eventos SSE: histórico inicial + linhas novas ao vivo."""
+        fila = self._canal(tarefa)
+        try:
+            with tarefa._trava:
+                historico = list(tarefa.logs)
+                indice = tarefa._total_logs
+            for linha in historico:
+                yield linha
+            while True:
+                try:
+                    linha = fila.get(timeout=15)
+                except queue.Empty:
+                    yield "__ping__"
+                    continue
+                with tarefa._trava:
+                    indice += 1
+                yield linha
+                if tarefa.status != "executando" and indice >= tarefa._total_logs:
+                    return
+        finally:
+            self._fechar_canal(tarefa, fila)
 
     # -- execução ----------------------------------------------------------
     def executar(self, tarefa: Task) -> None:
@@ -150,6 +239,7 @@ class Swarmurai:
             tarefa.status = "cancelada"
             tarefa.etapa = "Cancelada"
             tarefa.registrar("Execução cancelada pelo usuário.")
+            self._publicar(tarefa)
 
     def _preparar_simulado(self, tarefa: Task) -> Path:
         seed = self._repositorio_semente()
@@ -160,7 +250,7 @@ class Swarmurai:
                 shutil.rmtree(caminho)
         _copiar(seed, destino)
         _copiar(destino, snapshot)
-        tarefa.branch = f"swarmurai/{tarefa.id}"
+        tarefa.branch = f"ronin/{tarefa.id}"
         tarefa.workspace = str(destino)
         tarefa.snapshot = str(snapshot)
         return destino
@@ -185,6 +275,8 @@ class Swarmurai:
                     return
                 tarefa.etapa = etapa
                 tarefa.progresso = progresso
+                tarefa._sujo = True
+                self._publicar(tarefa)
                 time.sleep(0.7)
                 if etapa == "Editando arquivos":
                     self._editar_simulado(ws, tarefa)
@@ -192,11 +284,16 @@ class Swarmurai:
                 tarefa.registrar(mensagem or etapa)
             tarefa.status = "concluida"
             tarefa.etapa = "Concluída"
+            tarefa.progresso = 100
             tarefa.registrar("Agente simulado concluiu a tarefa. Confira o diff e faça o merge.")
+            tarefa._sujo = True
+            self._publicar(tarefa)
         except Exception as exc:  # noqa: BLE001 - vira status visível, não derruba o servidor
             tarefa.status = "falhou"
             tarefa.etapa = "Falhou"
             tarefa.registrar(f"Erro: {exc}")
+            tarefa._sujo = True
+            self._publicar(tarefa)
 
     def _editar_simulado(self, ws: Path, tarefa: Task) -> None:
         prompt = tarefa.prompt.lower()
@@ -212,12 +309,12 @@ class Swarmurai:
                 '"""Testes gerados pelo agente simulado."""\n'
                 "from app import total, saudacao\n\n\n"
                 "def test_total():\n    assert total([1, 2, 3]) == 6\n\n\n"
-                "def test_saudacao():\n    assert saudacao('Swarmurai').startswith('Olá')\n",
+                "def test_saudacao():\n    assert saudacao('Ronin').startswith('Olá')\n",
                 encoding="utf-8",
             )
         elif "bug" in prompt or "corre" in prompt or "fix" in prompt:
             (ws / "app.py").write_text(
-                '"""Aplicação de demonstração da Swarmurai."""\n\n\n'
+                '"""Aplicação de demonstração do Ronin."""\n\n\n'
                 "def total(itens):\n    return sum(itens)\n\n\n"
                 "def saudacao(nome):\n    return f'Olá, {nome}!'\n\n\n"
                 "def media(itens):\n    valores = list(itens)\n    return sum(valores) / len(valores) if valores else 0.0\n",
@@ -238,7 +335,7 @@ class Swarmurai:
             repo = Path(tarefa.repo_path)
             if not repo.is_dir() or _git(repo, "rev-parse", "--git-dir").returncode != 0:
                 raise RuntimeError("repo_path precisa ser um repositório git existente no servidor.")
-            tarefa.branch = f"swarmurai/{tarefa.id}"
+            tarefa.branch = f"ronin/{tarefa.id}"
             wt = self.base / f"wt-{tarefa.id}"
             r = _git(repo, "worktree", "add", "-b", tarefa.branch, str(wt), "HEAD")
             if r.returncode != 0:
@@ -314,6 +411,8 @@ class Swarmurai:
         tarefa.status = "mergeada"
         tarefa.etapa = "Mergeada"
         tarefa.registrar("Merge concluído na branch principal do workspace de demonstração.")
+        tarefa._sujo = True
+        self._publicar(tarefa)
         return "Merge concluído."
 
 
@@ -322,4 +421,4 @@ def agentes_disponiveis() -> dict[str, bool]:
 
 
 def modo_demo() -> bool:
-    return os.getenv("SWARMURAI_DEMO", "").strip().lower() in {"1", "true", "yes"} or bool(os.getenv("VERCEL"))
+    return os.getenv("RONIN_DEMO", "").strip().lower() in {"1", "true", "yes"} or bool(os.getenv("VERCEL"))

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#070B12">
-<meta name="description" content="Swarmurai — rode vários agentes de código em paralelo, cada um na sua branch, com logs ao vivo, diff e merge.">
-<title>Swarmurai · Agentes em paralelo</title>
+<meta name="description" content="Ronin — rode vários agentes de código em paralelo, cada um na sua branch, com logs ao vivo, diff e merge.">
+<title>Ronin · Agentes em paralelo</title>
 <link rel="icon" type="image/png" href="/static/logo-ronin.png">
 <link rel="stylesheet" href="/static/style.css">
 <script src="/static/app.js" defer></script>
@@ -16,7 +16,7 @@
 <header class="topbar">
   <div class="brand">
     <img class="brand-pixel" src="/static/logo-ronin.png" alt="Ronin de chapéu de palha com katana" width="54" height="54">
-    <span class="brand-nome">Swarmurai</span>
+    <span class="brand-nome">Ronin</span>
     <span class="brand-tag">agentes em paralelo</span>
   </div>
   <div class="topbar-stats" id="topStats" aria-live="polite"></div>
@@ -24,9 +24,9 @@
 
 <main class="wrap" id="conteudo">
   <section class="hero">
-    <p class="eyebrow">Uma swarmurai, zero conflito</p>
+    <p class="eyebrow">Uma ronin, zero conflito</p>
     <h1>Vários agentes trabalhando <span>ao mesmo tempo</span>, cada um na sua branch.</h1>
-    <p class="hero-desc">Lance tarefas para o Swarmurai: cada agente recebe uma cópia isolada do projeto, trabalha sem pisar no trabalho dos outros e entrega diff para revisão e merge.</p>
+    <p class="hero-desc">Lance tarefas para o Ronin: cada agente recebe uma cópia isolada do projeto, trabalha sem pisar no trabalho dos outros e entrega diff para revisão e merge.</p>
   </section>
 
   <section class="nova" aria-labelledby="novaTitulo">
@@ -55,10 +55,10 @@
       </div>
       <button class="btn btn-primary" type="submit">Lançar agente</button>
     </form>
-    <p class="ajuda">No modo simulado a Swarmurai cria um projeto de exemplo e o agente faz alterações reais nele, com commit e diff de verdade. Para agentes reais, rode localmente com <code>SWARMURAI_ALLOW_REAL_AGENTS=1</code>.</p>
+    <p class="ajuda">No modo simulado a Ronin cria um projeto de exemplo e o agente faz alterações reais nele, com commit e diff de verdade. Para agentes reais, rode localmente com <code>RONIN_ALLOW_REAL_AGENTS=1</code>.</p>
   </section>
 
-  <section class="board" aria-label="Quadro do Swarmurai">
+  <section class="board" aria-label="Quadro do Ronin">
     <div class="col" data-status="na fila">
       <h3>Na fila <span class="count" data-count></span></h3>
       <div class="col-list" data-list></div>
@@ -77,11 +77,11 @@
     </div>
   </section>
 
-  <p class="vazio" id="vazio" hidden>Nenhuma missão ainda. Lance a primeira no formulário acima e veja a swarmurai trabalhar.</p>
+  <p class="vazio" id="vazio" hidden>Nenhuma missão ainda. Lance a primeira no formulário acima e veja a ronin trabalhar.</p>
 </main>
 
 <footer class="site-footer">
-  <span>Swarmurai · open source · rode agentes em paralelo sem conflito de branch</span>
+  <span>Ronin · open source · rode agentes em paralelo sem conflito de branch</span>
   <a href="/api/docs">Documentação da API</a>
 </footer>
 

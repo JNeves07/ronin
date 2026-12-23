@@ -1,21 +1,21 @@
 <div align="center">
 
-<img src="docs/logo-ronin.svg" width="230" alt="Swarmurai, logo do ronin de chapéu de palha com katana e lua dourada" />
+<img src="docs/logo-ronin.svg" width="230" alt="Ronin, logo do ronin de chapéu de palha com katana e lua dourada" />
 
-# Swarmurai
+# Ronin
 
 **Run a fleet of AI coding agents in parallel, each in its own branch, with live logs, diffs and one-click merge.**
 
 Rode vários agentes de código ao mesmo tempo, sem eles pisarem no trabalho uns dos outros.
 
-[![CI](https://github.com/JNeves07/swarmurai/actions/workflows/ci.yml/badge.svg)](https://github.com/JNeves07/swarmurai/actions/workflows/ci.yml)
+[![CI](https://github.com/JNeves07/ronin/actions/workflows/ci.yml/badge.svg)](https://github.com/JNeves07/ronin/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB)
-[![Demo online](https://img.shields.io/badge/demo-swarmurai.vercel.app-22D3EE)](https://swarmurai.vercel.app)
+[![Demo online](https://img.shields.io/badge/demo-ronin.vercel.app-22D3EE)](https://ronin.vercel.app)
 
-![Demo do Swarmurai: lançando uma missão, acompanhando os logs e revisando o diff](docs/demo.gif)
+![Demo do Ronin: lançando uma missão, acompanhando os logs e revisando o diff](docs/demo.gif)
 
-**[Demo online](https://swarmurai.vercel.app) · [Documentação da API](https://swarmurai.vercel.app/api/docs)**
+**[Demo online](https://ronin.vercel.app) · [Documentação da API](https://ronin.vercel.app/api/docs)**
 
 </div>
 
@@ -25,7 +25,7 @@ Cada agente de código (OpenCode, Claude Code, Codex) edita a sua árvore de arq
 
 ## A solução
 
-A Swarmurai cuida do isolamento para você:
+A Ronin cuida do isolamento para você:
 
 1. Você lança uma missão com um pedido em linguagem natural.
 2. Cada missão ganha um espaço isolado: uma **worktree** (agentes reais) ou uma cópia isolada na própria branch (modo simulado).
@@ -45,19 +45,19 @@ A demo pública roda o **agente simulado**: ele cria um projeto de exemplo no se
 Requisitos: Python 3.12+ e, para agentes reais, os CLIs do [OpenCode](https://opencode.ai), [Claude Code](https://claude.com/product/claude-code) ou [Codex](https://openai.com/codex/) instalados e no PATH.
 
 ```bash
-git clone https://github.com/JNeves07/swarmurai.git
-cd swarmurai
+git clone https://github.com/JNeves07/ronin.git
+cd ronin
 python -m venv .venv
 # Windows: .venv\Scripts\activate | Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-set SWARMURAI_ALLOW_REAL_AGENTS=1        # Windows (PowerShell: $env:SWARMURAI_ALLOW_REAL_AGENTS=1)
-export SWARMURAI_ALLOW_REAL_AGENTS=1     # Linux/macOS
+set RONIN_ALLOW_REAL_AGENTS=1        # Windows (PowerShell: $env:RONIN_ALLOW_REAL_AGENTS=1)
+export RONIN_ALLOW_REAL_AGENTS=1     # Linux/macOS
 python -m uvicorn app.main:app --port 8000
 ```
 
 Abra **http://localhost:8000**, crie uma missão, informe o caminho de um repositório git local, escolha o agente e clique em **Executar**.
 
-Sem variáveis, a Swarmurai sobe em modo simulado, perfeito para conhecer o painel sem custo.
+Sem variáveis, o Ronin sobe em modo simulado, perfeito para conhecer o painel sem custo.
 
 ## Agentes suportados
 
@@ -77,6 +77,7 @@ Sem variáveis, a Swarmurai sobe em modo simulado, perfeito para conhecer o pain
 | GET | `/api/tasks` | Lista as tarefas |
 | POST | `/api/tasks` | Cria uma missão |
 | POST | `/api/tasks/{id}/run` | Executa o agente da missão |
+| GET | `/api/tasks/{id}/stream` | Logs ao vivo via SSE (histórico + linhas novas) |
 | POST | `/api/tasks/{id}/cancel` | Cancela a execução |
 | GET | `/api/tasks/{id}/diff` | Diff unificado das alterações |
 | POST | `/api/tasks/{id}/merge` | Faz merge para a branch principal |
@@ -85,15 +86,15 @@ Sem variáveis, a Swarmurai sobe em modo simulado, perfeito para conhecer o pain
 ## Segurança
 
 - Nenhum comando é montado com string vinda do usuário: tudo roda como lista de argumentos.
-- Agentes reais ficam **desligados por padrão** e exigem `SWARMURAI_ALLOW_REAL_AGENTS=1` explícito no servidor local.
+- Agentes reais ficam **desligados por padrão** e exigem `RONIN_ALLOW_REAL_AGENTS=1` explícito no servidor local.
 - A demo online só permite o agente simulado.
 - Sem contas, sem cookies, sem telemetria.
 
 ## Roadmap
 
-- [x] MVP: painel do Swarmurai, agente simulado, agentes reais em worktree, logs, diff e merge
-- [ ] Streaming de logs em tempo real (SSE)
-- [ ] Persistência das missões em banco local
+- [x] MVP: painel do Ronin, agente simulado, agentes reais em worktree, logs, diff e merge
+- [x] Streaming de logs em tempo real (SSE)
+- [x] Persistência das missões em disco (JSON por tarefa)
 - [ ] App desktop (Tauri) e atalhos de teclado
 - [ ] Uma missão, vários agentes disputando a melhor solução (modo torneio)
 
